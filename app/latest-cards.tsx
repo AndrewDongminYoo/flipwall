@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { FlipCard } from "@/app/flip-card";
-import { type Card, photoUrl, supabase } from "@/lib/supabase";
+import { type Card, photoUrl, rememberCard, supabase } from "@/lib/supabase";
 
 export function LatestCards() {
   const [cards, setCards] = useState<Card[]>([]);
@@ -19,7 +19,9 @@ export function LatestCards() {
     const channel = supabase
       .channel("latest")
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "cards" }, (payload) =>
-        setCards((prev) => [payload.new as Card, ...prev].slice(0, 6)),
+        setCards((prev) =>
+          [payload.new as Card, ...prev.filter((c) => c.id !== payload.new.id)].slice(0, 6),
+        ),
       )
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "cards" }, (payload) =>
         setCards((prev) => prev.filter((c) => c.id !== payload.old.id)),
@@ -38,15 +40,20 @@ export function LatestCards() {
         Just landed on the wall
       </h2>
       <ul className="grid grid-cols-3 gap-3">
-        {cards.map((card, i) => (
-          <li key={card.id} className="animate-[pop-in_600ms_ease-out]">
-            <Link href={`/c/${card.id}`} className="block">
+        {cards.map((card) => (
+          <li key={card.id} className="pop-in">
+            <Link
+              href={`/c/${card.id}`}
+              aria-label={`${card.name}'s card`}
+              onClick={() => rememberCard(card)}
+              className="block rounded-xl"
+            >
               <FlipCard
                 front={photoUrl(card.front_path)}
                 back={photoUrl(card.back_path)}
                 alt={card.name}
                 autoFlip
-                delay={i * 0.7}
+                seed={card.id}
               />
             </Link>
             <p className="mt-1 truncate text-xs text-zinc-400">{card.name}</p>
