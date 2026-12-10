@@ -3,38 +3,55 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CardCropper } from "@/app/card-cropper";
 import { LatestCards } from "@/app/latest-cards";
-import { newOwnerToken, saveOwnerToken, shrinkToJpeg, supabase } from "@/lib/supabase";
+import { type Crop, cropToJpeg, DEFAULT_CROP } from "@/lib/crop";
+import { newOwnerToken, saveOwnerToken, supabase } from "@/lib/supabase";
 
 function PhotoPicker({
   label,
   file,
+  crop,
   onPick,
+  onCrop,
 }: {
   label: string;
   file: File | null;
-  onPick: (f: File | null) => void;
+  crop: Crop;
+  onPick: (f: File) => void;
+  onCrop: (c: Crop) => void;
 }) {
-  const preview = file ? URL.createObjectURL(file) : null;
+  const input = (
+    <input
+      type="file"
+      accept="image/*"
+      capture="environment"
+      className="hidden"
+      onChange={(e) => {
+        const picked = e.target.files?.[0];
+        if (picked) onPick(picked);
+      }}
+    />
+  );
+
+  if (!file) {
+    return (
+      <label className="flex aspect-[1.75/1] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-accent">
+        <span className="text-3xl">📷</span>
+        <span className="mt-1 text-sm">{label}</span>
+        {input}
+      </label>
+    );
+  }
+
   return (
-    <label className="flex aspect-[1.75/1] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-accent">
-      {preview ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={preview} alt={label} className="h-full w-full object-cover" />
-      ) : (
-        <>
-          <span className="text-3xl">📷</span>
-          <span className="mt-1 text-sm">{label}</span>
-        </>
-      )}
-      <input
-        type="file"
-        accept="image/*"
-        capture="environment"
-        className="hidden"
-        onChange={(e) => onPick(e.target.files?.[0] ?? null)}
-      />
-    </label>
+    <div className="flex flex-col gap-1">
+      <CardCropper file={file} label={label} crop={crop} onCrop={onCrop} />
+      <label className="cursor-pointer self-start text-sm text-zinc-400 underline">
+        Retake {label.toLowerCase()}
+        {input}
+      </label>
+    </div>
   );
 }
 
@@ -42,6 +59,8 @@ export default function Home() {
   const router = useRouter();
   const [front, setFront] = useState<File | null>(null);
   const [back, setBack] = useState<File | null>(null);
+  const [frontCrop, setFrontCrop] = useState<Crop>(DEFAULT_CROP);
+  const [backCrop, setBackCrop] = useState<Crop>(DEFAULT_CROP);
   const [name, setName] = useState("");
   const [tagline, setTagline] = useState("");
   const [busy, setBusy] = useState(false);
@@ -57,7 +76,10 @@ export default function Home() {
     try {
       const id = crypto.randomUUID();
       const paths = [`${id}/front.jpg`, `${id}/back.jpg`];
-      const blobs = await Promise.all([shrinkToJpeg(front), shrinkToJpeg(back)]);
+      const blobs = await Promise.all([
+        cropToJpeg(front, frontCrop),
+        cropToJpeg(back, backCrop),
+      ]);
       for (const [i, path] of paths.entries()) {
         const { error } = await supabase.storage
           .from("cards")
@@ -93,8 +115,26 @@ export default function Home() {
       </header>
 
       <form onSubmit={submit} className="flex flex-col gap-4">
-        <PhotoPicker label="Front" file={front} onPick={setFront} />
-        <PhotoPicker label="Back" file={back} onPick={setBack} />
+        <PhotoPicker
+          label="Front"
+          file={front}
+          crop={frontCrop}
+          onPick={(f) => {
+            setFront(f);
+            setFrontCrop(DEFAULT_CROP);
+          }}
+          onCrop={setFrontCrop}
+        />
+        <PhotoPicker
+          label="Back"
+          file={back}
+          crop={backCrop}
+          onPick={(f) => {
+            setBack(f);
+            setBackCrop(DEFAULT_CROP);
+          }}
+          onCrop={setBackCrop}
+        />
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
