@@ -48,7 +48,7 @@ export default function Home() {
 
   const ready = front && back && name.trim().length > 0 && !busy;
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: { preventDefault(): void }) {
     e.preventDefault();
     if (!front || !back) return;
     setBusy(true);

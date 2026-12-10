@@ -8,9 +8,10 @@ type Props = {
   alt: string;
   autoFlip?: boolean;
   className?: string;
+  delay?: number;
 };
 
-export function FlipCard({ front, back, alt, autoFlip, className }: Props) {
+export function FlipCard({ front, back, alt, autoFlip, className, delay = 0 }: Props) {
   const [flipped, setFlipped] = useState(false);
 
   return (
@@ -24,7 +25,11 @@ export function FlipCard({ front, back, alt, autoFlip, className }: Props) {
         className={`relative aspect-[1.75/1] w-full transition-transform duration-700 [transform-style:preserve-3d] ${
           autoFlip ? "animate-[flip_6s_ease-in-out_infinite]" : ""
         }`}
-        style={autoFlip ? undefined : { transform: `rotateY(${flipped ? 180 : 0}deg)` }}
+        style={
+          autoFlip
+            ? { animationDelay: `${delay}s` }
+            : { transform: `rotateY(${flipped ? 180 : 0}deg)` }
+        }
       >
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
