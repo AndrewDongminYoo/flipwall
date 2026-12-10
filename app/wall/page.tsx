@@ -1,17 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import QRCode from "qrcode";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FlipCard } from "@/app/flip-card";
 import { type Card, photoUrl, supabase } from "@/lib/supabase";
 
 export default function Wall() {
   const [cards, setCards] = useState<Card[]>([]);
+  const [qr, setQr] = useState<string | null>(null);
   const origin = useSyncExternalStore(
     () => () => {},
     () => window.location.host,
     () => "",
   );
+
+  useEffect(() => {
+    QRCode.toDataURL(window.location.origin, { margin: 1, width: 320 }).then(setQr);
+  }, []);
 
   useEffect(() => {
     supabase
@@ -46,9 +52,15 @@ export default function Wall() {
             {cards.length} paper {cards.length === 1 ? "card" : "cards"}, live.
           </p>
         </div>
-        <Link href="/" className="rounded-xl bg-accent px-6 py-4 text-2xl font-semibold text-black">
-          Add yours → {origin}
-        </Link>
+        <div className="flex items-center gap-4">
+          {qr && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={qr} alt={`QR code for ${origin}`} className="h-32 w-32 rounded-lg bg-white" />
+          )}
+          <Link href="/" className="rounded-xl bg-accent px-6 py-4 text-2xl font-semibold text-black">
+            Add yours → {origin}
+          </Link>
+        </div>
       </header>
 
       {cards.length === 0 ? (
