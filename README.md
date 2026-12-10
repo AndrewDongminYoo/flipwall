@@ -34,7 +34,7 @@ Built solo in 90 minutes at **Supabase Builder Day Seoul**, 10 December 2026.
 1. **Snap** the front and the back of a paper card with your phone.
 2. **Crop**: drag and zoom each photo inside a card-shaped frame.
 3. **Publish**: you get a page at `/c/<id>` that anyone can open, tap to flip, and clap for.
-4. **Watch** it pop onto `/wall`, the big-screen wall that flips every card on its own and shows a QR code to join.
+4. **Watch** it pop onto the wall at `/`, the big-screen wall that flips every card on its own and shows a QR code to join.
 
 ## Screenshots
 
@@ -94,9 +94,10 @@ The schema is in [`supabase/migrations/`](supabase/migrations/).
 
 | Route | What you see |
 | --- | --- |
-| `/` | Take or pick the two photos, crop each to card shape, add a name and a line, publish. The latest cards flip below the form. |
+| `/` | The live wall: every card, auto-flipping, with a button and a QR code to add yours. |
 | `/c/[id]` | The flippable card with clap and share buttons. The browser that made the card can delete it. Shared links preview with the card's own photos. |
-| `/wall` | Every card, auto-flipping, with a QR code to the app. Made for a projector. |
+| `/new` | Take or pick the two photos, crop each to card shape, add a name and a line, publish. The latest cards flip below the form. |
+| `/wall` | The same live wall, for a projector. |
 
 ## Run locally
 
@@ -110,7 +111,7 @@ supabase db push             # applies supabase/migrations/
 bun run dev
 ```
 
-Open <http://localhost:3000>, and <http://localhost:3000/wall> in a second window.
+Open <http://localhost:3000> for the wall, and <http://localhost:3000/new> on a phone to add a card.
 
 ## Built with
 
