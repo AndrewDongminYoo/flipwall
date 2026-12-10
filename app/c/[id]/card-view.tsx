@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { type CSSProperties, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { FlipCard } from "@/app/flip-card";
 import {
   type Card,
@@ -16,6 +16,8 @@ import {
   supabase,
   withSeenClaps,
 } from "@/lib/supabase";
+
+const PARTICLES = ["👏", "👏", "✨", "🎉"];
 
 // Claps only grow. An older echo of a clap must not pull the count back
 // below what this browser already shows.
@@ -31,6 +33,8 @@ export function CardView() {
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [particles, setParticles] = useState<{ id: number; emoji: string; style: CSSProperties }[]>([]);
+  const nextParticle = useRef(0);
   const router = useRouter();
   // Re-render when this tab sees a newer count, also after Back shows the page again.
   useSyncExternalStore(subscribeClaps, clapsVersion, () => 0);
@@ -79,10 +83,30 @@ export function CardView() {
 
   async function clap() {
     if (!card) return;
+    burst();
     const next = claps + 1;
     noteClaps(card.id, next);
     setCard({ ...card, claps: next });
     await supabase.rpc("clap", { card: card.id });
+  }
+
+  // A spray of emoji above the clap button; each one removes itself when done.
+  function burst() {
+    const made = Array.from({ length: 9 }, (_, i) => {
+      const angle = (-90 + (i - 4) * 20 + (Math.random() - 0.5) * 14) * (Math.PI / 180);
+      const dist = 70 + Math.random() * 60;
+      return {
+        id: nextParticle.current++,
+        emoji: PARTICLES[Math.floor(Math.random() * PARTICLES.length)],
+        style: {
+          "--dx": `${Math.cos(angle) * dist}px`,
+          "--dy": `${Math.sin(angle) * dist}px`,
+          "--s": `${0.8 + Math.random() * 0.7}`,
+          "--rot": `${(Math.random() - 0.5) * 120}deg`,
+        } as CSSProperties,
+      };
+    });
+    setParticles((prev) => [...prev, ...made]);
   }
 
   async function remove() {
@@ -156,11 +180,22 @@ export function CardView() {
         <button
           onClick={clap}
           aria-label={`Clap. ${claps} so far.`}
-          className="rounded-full bg-zinc-800 px-5 py-3 text-lg tabular-nums transition-transform active:scale-95"
+          className="relative rounded-full bg-zinc-800 px-5 py-3 text-lg tabular-nums transition-transform active:scale-95"
         >
           👏{" "}
           <span key={claps} className="bump">
             {claps}
+          </span>
+          <span aria-hidden className="burst">
+            {particles.map((p) => (
+              <span
+                key={p.id}
+                style={p.style}
+                onAnimationEnd={() => setParticles((prev) => prev.filter((q) => q.id !== p.id))}
+              >
+                {p.emoji}
+              </span>
+            ))}
           </span>
         </button>
         <button onClick={share} className="rounded-full bg-accent px-5 py-3 font-semibold text-black">
