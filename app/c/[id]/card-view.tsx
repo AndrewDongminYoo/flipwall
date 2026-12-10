@@ -9,12 +9,20 @@ import {
   forgetOwnerToken,
   getOwnerToken,
   photoUrl,
+  recallCard,
   supabase,
 } from "@/lib/supabase";
 
+// Claps only grow. An older echo of a clap must not pull the count back
+// below what this browser already shows.
+function keepClaps(prev: Card | null, next: Card): Card {
+  return prev ? { ...next, claps: Math.max(prev.claps, next.claps) } : next;
+}
+
 export function CardView() {
   const { id } = useParams<{ id: string }>();
-  const [card, setCard] = useState<Card | null>(null);
+  // A card opened from the wall is already known, so it shows at once.
+  const [card, setCard] = useState<Card | null>(() => recallCard(id));
   const [missing, setMissing] = useState(false);
   const [copied, setCopied] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -27,7 +35,12 @@ export function CardView() {
       .select("*")
       .eq("id", id)
       .maybeSingle()
-      .then(({ data }) => (data ? setCard(data) : setMissing(true)));
+      .then(({ data, error }) => {
+        if (data) setCard((prev) => keepClaps(prev, data));
+        // A failed read is not a missing card: keep what is on screen.
+        // 22P02 is Postgres rejecting an id that is not a UUID.
+        else if (!error || error.code === "22P02") setMissing(true);
+      });
 
     // Claps from anyone, anywhere, show up live.
     const channel = supabase
@@ -35,7 +48,7 @@ export function CardView() {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "cards", filter: `id=eq.${id}` },
-        (payload) => setCard(payload.new as Card),
+        (payload) => setCard((prev) => keepClaps(prev, payload.new as Card)),
       )
       // DELETE events carry only the primary key and cannot be filtered.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "cards" }, (payload) => {
@@ -83,6 +96,7 @@ export function CardView() {
     } else {
       await navigator.clipboard.writeText(url);
       setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
   }
 
@@ -98,7 +112,17 @@ export function CardView() {
   }
 
   if (!card) {
-    return <main className="flex flex-1 items-center justify-center text-zinc-500">Loading…</main>;
+    return (
+      <main
+        aria-busy
+        aria-label="Loading the card"
+        className="mx-auto flex w-full max-w-xl flex-1 flex-col items-center justify-center gap-6 px-5 py-10"
+      >
+        <div className="shimmer aspect-[1.75/1] w-full rounded-xl" />
+        <div className="shimmer h-8 w-40 rounded-lg" />
+        <div className="shimmer h-12 w-48 rounded-full" />
+      </main>
+    );
   }
 
   // Only the browser that created the card holds its token.
@@ -115,9 +139,13 @@ export function CardView() {
       <div className="flex gap-3">
         <button
           onClick={clap}
-          className="rounded-full bg-zinc-800 px-5 py-3 text-lg active:scale-95"
+          aria-label={`Clap. ${card.claps} so far.`}
+          className="rounded-full bg-zinc-800 px-5 py-3 text-lg tabular-nums transition-transform active:scale-95"
         >
-          👏 {card.claps}
+          👏{" "}
+          <span key={card.claps} className="bump">
+            {card.claps}
+          </span>
         </button>
         <button onClick={share} className="rounded-full bg-accent px-5 py-3 font-semibold text-black">
           {copied ? "Link copied" : "Share"}
