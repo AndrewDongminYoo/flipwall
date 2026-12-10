@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://flipwall.vercel.app"><img src="docs/social-preview.png" alt="Flip Wall: snap both sides of a paper card, flip it live on the big screen" width="100%"></a>
+<img src="docs/social-preview.png" alt="Flip Wall: snap both sides of a paper card, flip it live on the big screen" width="100%">
 
 # Flip Wall
 
@@ -8,8 +8,7 @@
 
 Snap the front and back of a paper card. Get a link anyone can flip. Watch it land on the live wall, next to everyone else's.
 
-[![Live demo](https://img.shields.io/badge/live%20demo-flipwall.vercel.app-3ecf8e?style=for-the-badge)](https://flipwall.vercel.app)
-[![The wall](https://img.shields.io/badge/open-the%20wall-18181b?style=for-the-badge)](https://flipwall.vercel.app/wall)
+![Status](https://img.shields.io/badge/status-event%20ended%20·%20demo%20offline-71717a?style=for-the-badge)
 
 ![Supabase](https://img.shields.io/badge/Supabase-Storage%20·%20Database%20·%20Realtime-3ecf8e?logo=supabase&logoColor=white)
 ![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs)
@@ -20,6 +19,10 @@ Snap the front and back of a paper card. Get a link anyone can flip. Watch it la
 Built solo in 90 minutes at **Supabase Builder Day Seoul**, 10 December 2026.
 
 </div>
+
+> [!NOTE]
+> Supabase Builder Day Seoul ended on 10 December 2026, and the live demo is offline: its Vercel deployment and Supabase project were deleted, together with every published card.
+> The recorded demo below shows how it worked. To run your own copy, see [Run locally](#run-locally).
 
 ---
 
@@ -120,5 +123,5 @@ Open <http://localhost:3000> for the wall, and <http://localhost:3000/new> on a 
 More screenshots and the demo video are in [`docs/media/`](docs/media/README.md).
 
 <div align="center">
-<sub>Made at Supabase Builder Day Seoul · <a href="https://flipwall.vercel.app">flipwall.vercel.app</a></sub>
+<sub>Made at Supabase Builder Day Seoul, 10 December 2026</sub>
 </div>
