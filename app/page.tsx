@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { LatestCards } from "@/app/latest-cards";
 import { shrinkToJpeg, supabase } from "@/lib/supabase";
 
 function PhotoPicker({
@@ -115,6 +116,8 @@ export default function Home() {
         </button>
         {error && <p className="text-sm text-red-400">{error}</p>}
       </form>
+
+      <LatestCards />
 
       <Link href="/wall" className="text-center text-sm text-zinc-400 underline">
         Open the live wall →
