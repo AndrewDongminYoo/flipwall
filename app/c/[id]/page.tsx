@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import { Suspense } from "react";
 import { supabase } from "@/lib/supabase";
 import { CardView } from "./card-view";
@@ -6,6 +7,8 @@ import { CardView } from "./card-view";
 // The shared link previews as the card owner's name and line.
 export async function generateMetadata({ params }: PageProps<"/c/[id]">): Promise<Metadata> {
   "use cache";
+  // Short life: a failed query or a deleted card does not stick.
+  cacheLife("minutes");
   const { id } = await params;
   const card = await supabase
     .from("cards")
