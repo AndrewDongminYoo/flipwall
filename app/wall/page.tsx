@@ -31,7 +31,7 @@ export default function Wall() {
   );
 
   useEffect(() => {
-    QRCode.toDataURL(window.location.origin, { margin: 1, width: 320 }).then(setQr);
+    QRCode.toDataURL(`${window.location.origin}/new`, { margin: 1, width: 320 }).then(setQr);
   }, []);
 
   useEffect(() => {
@@ -131,10 +131,10 @@ export default function Wall() {
             />
           )}
           <Link
-            href="/"
+            href="/new"
             className="rounded-xl bg-accent px-5 py-3 text-lg font-semibold text-black sm:px-6 sm:py-4 sm:text-2xl"
           >
-            Add yours<span className="hidden sm:inline"> → {origin}</span>
+            Add yours<span className="hidden sm:inline"> → {origin}/new</span>
           </Link>
         </div>
       </header>
@@ -150,7 +150,7 @@ export default function Wall() {
         </ul>
       ) : cards.length === 0 ? (
         <p className="m-auto text-center text-2xl text-zinc-500">
-          No cards yet. Snap yours at <span className="text-accent">{origin}</span>
+          No cards yet. Snap yours at <span className="text-accent">{origin}/new</span>
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

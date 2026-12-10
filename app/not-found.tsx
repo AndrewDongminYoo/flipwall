@@ -15,7 +15,7 @@ export default function NotFound() {
         <p className="mt-2 text-zinc-400">The link may be wrong, or its owner took the card down.</p>
       </div>
       <div className="flex gap-3">
-        <Link href="/" className="rounded-full bg-accent px-5 py-3 font-semibold text-black">
+        <Link href="/new" className="rounded-full bg-accent px-5 py-3 font-semibold text-black">
           Make your own
         </Link>
         <Link href="/wall" className="rounded-full bg-zinc-800 px-5 py-3 font-semibold">

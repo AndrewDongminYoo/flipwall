@@ -120,7 +120,7 @@ export function CardView() {
     return (
       <main className="flex flex-1 flex-col items-center justify-center gap-4 p-6">
         <p className="text-zinc-400">This card does not exist.</p>
-        <Link href="/" className="text-accent underline">
+        <Link href="/new" className="text-accent underline">
           Make your own
         </Link>
       </main>
@@ -171,7 +171,7 @@ export function CardView() {
         <Link href="/wall" className="underline">
           See the wall
         </Link>
-        <Link href="/" className="underline">
+        <Link href="/new" className="underline">
           Make your own
         </Link>
       </div>
