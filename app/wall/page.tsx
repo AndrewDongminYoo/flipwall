@@ -35,6 +35,9 @@ export default function Wall() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "cards" }, (payload) =>
         setCards((prev) => prev.map((c) => (c.id === payload.new.id ? (payload.new as Card) : c))),
       )
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "cards" }, (payload) =>
+        setCards((prev) => prev.filter((c) => c.id !== payload.old.id)),
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);

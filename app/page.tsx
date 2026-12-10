@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { LatestCards } from "@/app/latest-cards";
-import { shrinkToJpeg, supabase } from "@/lib/supabase";
+import { newOwnerToken, saveOwnerToken, shrinkToJpeg, supabase } from "@/lib/supabase";
 
 function PhotoPicker({
   label,
@@ -64,14 +64,15 @@ export default function Home() {
           .upload(path, blobs[i], { contentType: "image/jpeg" });
         if (error) throw error;
       }
-      const { error } = await supabase.from("cards").insert({
-        id,
-        name: name.trim(),
-        tagline: tagline.trim() || null,
-        front_path: paths[0],
-        back_path: paths[1],
+      const token = newOwnerToken();
+      const { error } = await supabase.rpc("create_card", {
+        card: id,
+        card_name: name.trim(),
+        card_tagline: tagline.trim() || null,
+        token,
       });
       if (error) throw error;
+      saveOwnerToken(id, token);
       router.push(`/c/${id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");

@@ -36,3 +36,32 @@ export async function shrinkToJpeg(file: File, maxSide = 1200): Promise<Blob> {
     ),
   );
 }
+
+// Owner token: only this browser can delete the card it created.
+const tokenKey = (id: string) => `flipwall:owner:${id}`;
+
+export function newOwnerToken(): string {
+  return crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().replaceAll("-", "");
+}
+
+export function saveOwnerToken(id: string, token: string) {
+  try {
+    localStorage.setItem(tokenKey(id), token);
+  } catch {
+    // Private mode: the card still publishes, it just cannot be deleted later.
+  }
+}
+
+export function getOwnerToken(id: string): string | null {
+  try {
+    return localStorage.getItem(tokenKey(id));
+  } catch {
+    return null;
+  }
+}
+
+export function forgetOwnerToken(id: string) {
+  try {
+    localStorage.removeItem(tokenKey(id));
+  } catch {}
+}
