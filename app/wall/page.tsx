@@ -4,7 +4,15 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { FlipCard } from "@/app/flip-card";
-import { type Card, photoUrl, rememberCard, supabase } from "@/lib/supabase";
+import {
+  type Card,
+  clapsVersion,
+  photoUrl,
+  rememberCard,
+  subscribeClaps,
+  supabase,
+  withSeenClaps,
+} from "@/lib/supabase";
 
 const NEW_FOR_MS = 10_000;
 
@@ -14,6 +22,8 @@ export default function Wall() {
   const [live, setLive] = useState(false);
   const [fresh, setFresh] = useState<string[]>([]);
   const [qr, setQr] = useState<string | null>(null);
+  // A clap made on a card page shows here at once when Back returns.
+  useSyncExternalStore(subscribeClaps, clapsVersion, () => 0);
   const origin = useSyncExternalStore(
     () => () => {},
     () => window.location.host,
@@ -71,11 +81,17 @@ export default function Wall() {
       if (document.visibilityState === "visible") load();
     };
     document.addEventListener("visibilitychange", onVisible);
+    // A page restored from the back/forward cache runs no effects: read again.
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) load();
+    };
+    window.addEventListener("pageshow", onPageShow);
 
     return () => {
       alive = false;
       timers.forEach(clearTimeout);
       document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("pageshow", onPageShow);
       supabase.removeChannel(channel);
     };
   }, []);
@@ -138,7 +154,8 @@ export default function Wall() {
         </p>
       ) : (
         <ul className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {cards.map((card) => {
+          {cards.map((listed) => {
+            const card = withSeenClaps(listed);
             const isNew = fresh.includes(card.id);
             return (
               <li key={card.id} className="pop-in">

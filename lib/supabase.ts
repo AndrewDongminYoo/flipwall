@@ -113,3 +113,31 @@ export function clearJustPublished() {
   } catch {}
   notifyStorage();
 }
+
+// The newest clap count this tab has seen per card. A page that comes back
+// after Back reads it at once, before its own refetch returns.
+const clapCounts = new Map<string, number>();
+const clapListeners = new Set<() => void>();
+let clapVersion = 0;
+
+export function noteClaps(id: string, claps: number) {
+  if ((clapCounts.get(id) ?? -1) >= claps) return;
+  clapCounts.set(id, claps);
+  clapVersion++;
+  clapListeners.forEach((listener) => listener());
+}
+
+export function subscribeClaps(listener: () => void) {
+  clapListeners.add(listener);
+  return () => {
+    clapListeners.delete(listener);
+  };
+}
+
+export const clapsVersion = () => clapVersion;
+
+// Claps only grow, so the larger of the two counts is the newer one.
+export function withSeenClaps(card: Card): Card {
+  const seen = clapCounts.get(card.id);
+  return seen !== undefined && seen > card.claps ? { ...card, claps: seen } : card;
+}

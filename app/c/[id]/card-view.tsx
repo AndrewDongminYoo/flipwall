@@ -2,15 +2,19 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { FlipCard } from "@/app/flip-card";
 import {
   type Card,
+  clapsVersion,
   forgetOwnerToken,
   getOwnerToken,
+  noteClaps,
   photoUrl,
   recallCard,
+  subscribeClaps,
   supabase,
+  withSeenClaps,
 } from "@/lib/supabase";
 
 // Claps only grow. An older echo of a clap must not pull the count back
@@ -28,6 +32,9 @@ export function CardView() {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const router = useRouter();
+  // Re-render when this tab sees a newer count, also after Back shows the page again.
+  useSyncExternalStore(subscribeClaps, clapsVersion, () => 0);
+  const claps = card ? withSeenClaps(card).claps : 0;
 
   useEffect(() => {
     supabase
@@ -36,7 +43,10 @@ export function CardView() {
       .eq("id", id)
       .maybeSingle()
       .then(({ data, error }) => {
-        if (data) setCard((prev) => keepClaps(prev, data));
+        if (data) {
+          noteClaps(data.id, data.claps);
+          setCard((prev) => keepClaps(prev, data));
+        }
         // A failed read is not a missing card: keep what is on screen.
         // 22P02 is Postgres rejecting an id that is not a UUID.
         else if (!error || error.code === "22P02") setMissing(true);
@@ -48,7 +58,11 @@ export function CardView() {
       .on(
         "postgres_changes",
         { event: "UPDATE", schema: "public", table: "cards", filter: `id=eq.${id}` },
-        (payload) => setCard((prev) => keepClaps(prev, payload.new as Card)),
+        (payload) => {
+          const next = payload.new as Card;
+          noteClaps(next.id, next.claps);
+          setCard((prev) => keepClaps(prev, next));
+        },
       )
       // DELETE events carry only the primary key and cannot be filtered.
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "cards" }, (payload) => {
@@ -65,7 +79,9 @@ export function CardView() {
 
   async function clap() {
     if (!card) return;
-    setCard({ ...card, claps: card.claps + 1 });
+    const next = claps + 1;
+    noteClaps(card.id, next);
+    setCard({ ...card, claps: next });
     await supabase.rpc("clap", { card: card.id });
   }
 
@@ -139,12 +155,12 @@ export function CardView() {
       <div className="flex gap-3">
         <button
           onClick={clap}
-          aria-label={`Clap. ${card.claps} so far.`}
+          aria-label={`Clap. ${claps} so far.`}
           className="rounded-full bg-zinc-800 px-5 py-3 text-lg tabular-nums transition-transform active:scale-95"
         >
           👏{" "}
-          <span key={card.claps} className="bump">
-            {card.claps}
+          <span key={claps} className="bump">
+            {claps}
           </span>
         </button>
         <button onClick={share} className="rounded-full bg-accent px-5 py-3 font-semibold text-black">
