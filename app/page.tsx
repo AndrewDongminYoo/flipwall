@@ -26,17 +26,19 @@ function PhotoPicker({
       type="file"
       accept="image/*"
       capture="environment"
-      className="hidden"
+      className="sr-only"
       onChange={(e) => {
         const picked = e.target.files?.[0];
         if (picked) onPick(picked);
+        // Lets the same file be picked again after a retake.
+        e.target.value = "";
       }}
     />
   );
 
   if (!file) {
     return (
-      <label className="flex aspect-[1.75/1] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-900 text-zinc-400 hover:border-accent">
+      <label className="relative flex aspect-[1.75/1] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed border-zinc-700 bg-zinc-900 text-zinc-400 transition-colors hover:border-accent has-[:focus-visible]:border-accent">
         <span className="text-3xl">📷</span>
         <span className="mt-1 text-sm">{label}</span>
         {input}
@@ -47,7 +49,7 @@ function PhotoPicker({
   return (
     <div className="flex flex-col gap-1">
       <CardCropper file={file} label={label} crop={crop} onCrop={onCrop} />
-      <label className="cursor-pointer self-start text-sm text-zinc-400 underline">
+      <label className="relative cursor-pointer self-start text-sm text-zinc-400 underline has-[:focus-visible]:text-accent">
         Retake {label.toLowerCase()}
         {input}
       </label>
@@ -97,10 +99,23 @@ export default function Home() {
       saveOwnerToken(id, token);
       router.push(`/c/${id}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed");
+      console.error(err);
+      setError(
+        navigator.onLine
+          ? "Couldn't put your card on the wall. Try again."
+          : "You're offline. Reconnect and try again.",
+      );
       setBusy(false);
     }
   }
+
+  const hint = !front
+    ? "Add the front photo"
+    : !back
+      ? "Add the back photo"
+      : name.trim().length === 0
+        ? "Add your name"
+        : "Your card will be public on the wall. You can delete it from this browser.";
 
   return (
     <main className="mx-auto flex w-full max-w-md flex-1 flex-col gap-6 px-5 py-10">
@@ -139,6 +154,8 @@ export default function Home() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           maxLength={40}
+          aria-label="Your name"
+          autoComplete="name"
           placeholder="Your name"
           className="rounded-lg bg-zinc-900 px-4 py-3 outline-none ring-accent focus:ring-2"
         />
@@ -146,6 +163,7 @@ export default function Home() {
           value={tagline}
           onChange={(e) => setTagline(e.target.value)}
           maxLength={80}
+          aria-label="One line about you (optional)"
           placeholder="One line about you (optional)"
           className="rounded-lg bg-zinc-900 px-4 py-3 outline-none ring-accent focus:ring-2"
         />
@@ -155,7 +173,13 @@ export default function Home() {
         >
           {busy ? "Uploading…" : "Put it on the wall"}
         </button>
-        {error && <p className="text-sm text-red-400">{error}</p>}
+        {error ? (
+          <p role="alert" className="text-center text-sm text-red-400">
+            {error}
+          </p>
+        ) : (
+          <p className="text-center text-sm text-zinc-500">{hint}</p>
+        )}
       </form>
 
       <LatestCards />
